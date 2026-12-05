@@ -34,8 +34,9 @@ jobs:
             # still reviews it. Without it, only once it is public.
             $headers = @{ "User-Agent" = "ScriptKiddies-modpack-builder" }
             if ($env:MODRINTH_TOKEN) { $headers.Authorization = $env:MODRINTH_TOKEN }
-            $v = (Invoke-RestMethod -Uri "https://api.modrinth.com/v2/project/scriptkiddies-modpack/version" `
-              -Headers $headers | Where-Object status -eq "listed" | Select-Object -First 1).version_number
+            $all = @(Invoke-RestMethod -Uri "https://api.modrinth.com/v2/project/scriptkiddies-modpack/version" -Headers $headers)
+            Write-Host "Modrinth sent $($all.Count) versions: $(($all | ForEach-Object { "$($_.version_number) ($($_.status))" }) -join ', ')"
+            $v = ($all | Where-Object status -eq "listed" | Select-Object -First 1).version_number
           } catch {
             Write-Host "The project is not visible on Modrinth: $_"
           }
