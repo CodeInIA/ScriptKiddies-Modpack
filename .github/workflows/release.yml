@@ -30,11 +30,14 @@ jobs:
         shell: pwsh
         run: |
           try {
+            # With the MODRINTH_TOKEN secret (read only scopes) the project is seen while Modrinth
+            # still reviews it. Without it, only once it is public.
+            $headers = @{ "User-Agent" = "ScriptKiddies-modpack-builder" }
+            if ($env:MODRINTH_TOKEN) { $headers.Authorization = $env:MODRINTH_TOKEN }
             $v = (Invoke-RestMethod -Uri "https://api.modrinth.com/v2/project/scriptkiddies-modpack/version" `
-              -Headers @{ "User-Agent" = "ScriptKiddies-modpack-builder" } | Where-Object status -eq "listed" | Select-Object -First 1).version_number
+              -Headers $headers | Where-Object status -eq "listed" | Select-Object -First 1).version_number
           } catch {
-            # Not public yet (waiting for Modrinth's review): nothing to build this time.
-            Write-Host "The project is not visible on Modrinth yet: $_"
+            Write-Host "The project is not visible on Modrinth: $_"
           }
           if (-not $v) { "new=false" >> $env:GITHUB_OUTPUT; exit 0 }
           "version=$v" >> $env:GITHUB_OUTPUT
@@ -43,6 +46,7 @@ jobs:
           exit 0
         env:
           GH_TOKEN: ${{ github.token }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
       - name: Build the downloads
         if: steps.modrinth.outputs.new == 'true'
@@ -54,6 +58,8 @@ jobs:
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           & $iscc "/DMyAppVersion=${{ steps.modrinth.outputs.version }}" installer.iss
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
 
       - name: Publish the release
         if: steps.modrinth.outputs.new == 'true'
