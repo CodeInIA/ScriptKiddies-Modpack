@@ -34,7 +34,8 @@ jobs:
             # still reviews it. Without it, only once it is public.
             $headers = @{ "User-Agent" = "ScriptKiddies-modpack-builder" }
             if ($env:MODRINTH_TOKEN) { $headers.Authorization = $env:MODRINTH_TOKEN }
-            $all = @(Invoke-RestMethod -Uri "https://api.modrinth.com/v2/project/scriptkiddies-modpack/version" -Headers $headers)
+            # Invoke-RestMethod hands the JSON list on as one object: ForEach-Object splits it.
+            $all = @(Invoke-RestMethod -Uri "https://api.modrinth.com/v2/project/scriptkiddies-modpack/version" -Headers $headers | ForEach-Object { $_ })
             Write-Host "Modrinth sent $($all.Count) versions: $(($all | ForEach-Object { "$($_.version_number) ($($_.status))" }) -join ', ')"
             $v = ($all | Where-Object status -eq "listed" | Select-Object -First 1).version_number
           } catch {
