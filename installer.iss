@@ -15,7 +15,7 @@
 AppId={{E8F4A2D1-5B3C-4E9A-8F7D-1A2B3C4D5E6F}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} version {#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
@@ -44,8 +44,13 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-spanish.WelcomeLabel2=Bienvenido al instalador de Script Kiddies Modpack para Minecraft 26.3%n%nAsegúrate de tener Fabric Loader instalado antes de continuar.
-english.WelcomeLabel2=Welcome to Script Kiddies Modpack installer for Minecraft 26.3%n%nMake sure you have Fabric Loader installed before continuing.
+; The version shows in the title bar and on the welcome page.
+spanish.SetupWindowTitle=Instalar - %1 {#MyAppVersion}
+english.SetupWindowTitle=Setup - %1 {#MyAppVersion}
+spanish.WelcomeLabel1=Bienvenido al instalador de [name/ver]
+english.WelcomeLabel1=Welcome to the [name/ver] installer
+spanish.WelcomeLabel2=Instala los mods del modpack para Minecraft 26.3.%n%nAsegúrate de tener Fabric Loader instalado antes de continuar.
+english.WelcomeLabel2=Installs the modpack's mods for Minecraft 26.3.%n%nMake sure you have Fabric Loader installed before continuing.
 
 [Files]
 Source: "build\ScriptKiddies-modpack.zip"; DestDir: "{tmp}"; Flags: ignoreversion deleteafterinstall
