@@ -36,6 +36,8 @@ DisableDirPage=no
 PrivilegesRequired=lowest
 UninstallDisplayIcon={uninstallexe}
 UninstallFilesDir={localappdata}\ScriptKiddies\Uninstall
+; Las versiones antiguas dejaban apuntado borrar todos los .jar: se empieza un registro nuevo.
+UninstallLogMode=overwrite
 ShowLanguageDialog=yes
 DisableWelcomePage=no
 
@@ -220,7 +222,7 @@ begin
     UninstallDir := ExpandConstant('{localappdata}\ScriptKiddies\Uninstall');
     InstalledFilesList := UninstallDir + '\installed_files.txt';
     
-    // Eliminar los archivos .jar usando PowerShell
+    // Solo se borran los .jar que puso el instalador. Sin lista no se borra ninguno.
     if FileExists(InstalledFilesList) then
     begin
       Exec('powershell.exe',
@@ -232,15 +234,6 @@ begin
         '  }; ' +
         '  Remove-Item ''' + InstalledFilesList + ''' -Force ' +
         '}' +
-        '}"',
-        '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    end
-    else
-    begin
-      // Si no existe la lista, eliminar todos los .jar (método alternativo)
-      Exec('powershell.exe',
-        '-NoProfile -Command "& {' +
-        'Get-ChildItem -Path ''' + DestFolder + ''' -Filter *.jar | Remove-Item -Force' +
         '}"',
         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
@@ -277,9 +270,6 @@ end;
 [Icons]
 Name: "{group}\Carpeta de Mods"; Filename: "{app}"
 Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
-
-[UninstallDelete]
-Type: files; Name: "{app}\*.jar"
 
 [Run]
 Filename: "{app}"; Description: "Abrir carpeta de instalación"; Flags: postinstall shellexec skipifsilent
