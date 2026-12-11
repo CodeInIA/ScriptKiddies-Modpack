@@ -52,6 +52,14 @@ english.WelcomeLabel1=Welcome to the [name/ver] installer
 spanish.WelcomeLabel2=Instala los mods del modpack para Minecraft 26.3.%n%nAsegúrate de tener Fabric Loader instalado antes de continuar.
 english.WelcomeLabel2=Installs the modpack's mods for Minecraft 26.3.%n%nMake sure you have Fabric Loader installed before continuing.
 
+[CustomMessages]
+spanish.ModsFound=En la carpeta de mods ya hay %1 archivos .jar:%n%2%n%n¿Quieres borrarlos antes de instalar? Es lo recomendado: las versiones antiguas pueden dar problemas.%n%nSí: se borran todos, también los que hayas añadido tú.%nNo: se conservan. Solo se quitan los que puso este instalador la última vez.
+english.ModsFound=The mods folder already has %1 .jar files:%n%2%n%nDo you want to delete them before installing? It is recommended: old versions can cause problems.%n%nYes: all of them are deleted, including any you added yourself.%nNo: they are kept. Only the ones this installer added last time are removed.
+spanish.ModsInUse=No se ha podido borrar %1.%n%nCierra Minecraft y vuelve a intentarlo.
+english.ModsInUse=%1 could not be deleted.%n%nClose Minecraft and try again.
+spanish.CopyFailed=No se han podido copiar los mods.%n%nDescarga el .zip desde {#MyAppURL} y descomprímelo en la carpeta de mods.
+english.CopyFailed=The mods could not be copied.%n%nDownload the .zip from {#MyAppURL} and unzip it into the mods folder.
+
 [Files]
 Source: "build\ScriptKiddies-modpack.zip"; DestDir: "{tmp}"; Flags: ignoreversion deleteafterinstall
 
@@ -59,6 +67,101 @@ Source: "build\ScriptKiddies-modpack.zip"; DestDir: "{tmp}"; Flags: ignoreversio
 Name: "{userappdata}\.minecraft\mods"; Permissions: users-full
 
 [Code]
+var
+  DeleteAllMods: Boolean;
+
+function ModsListFile: String;
+begin
+  Result := ExpandConstant('{localappdata}\ScriptKiddies\Uninstall\installed_files.txt');
+end;
+
+// Los .jar de la carpeta, sin entrar en subcarpetas. Nunca se borra otro tipo de archivo.
+function FindMods(Folder: String): TStringList;
+var
+  Found: TFindRec;
+begin
+  Result := TStringList.Create;
+  if FindFirst(AddBackslash(Folder) + '*.jar', Found) then
+  begin
+    try
+      repeat
+        if Found.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0 then
+          Result.Add(Found.Name);
+      until not FindNext(Found);
+    finally
+      FindClose(Found);
+    end;
+  end;
+end;
+
+// Pregunta qué hacer con los mods que ya hay. Devuelve False si se cancela.
+function AskAboutMods: Boolean;
+var
+  Mods: TStringList;
+  Names: String;
+  I: Integer;
+begin
+  Result := True;
+  DeleteAllMods := False;
+  Mods := FindMods(ExpandConstant('{app}'));
+  try
+    if Mods.Count = 0 then
+      Exit;
+    for I := 0 to Mods.Count - 1 do
+    begin
+      if I = 5 then
+      begin
+        Names := Names + #13#10 + '...';
+        Break;
+      end;
+      Names := Names + #13#10 + '- ' + Mods[I];
+    end;
+    case SuppressibleMsgBox(FmtMessage(CustomMessage('ModsFound'), [IntToStr(Mods.Count), Names]),
+                            mbConfirmation, MB_YESNOCANCEL, IDNO) of
+      IDYES: DeleteAllMods := True;
+      IDCANCEL: Result := False;
+    end;
+  finally
+    Mods.Free;
+  end;
+end;
+
+// Quita los mods antiguos antes de copiar los nuevos. Si alguno está en uso, no se instala nada.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Mods: TStringList;
+  Listed: TArrayOfString;
+  Path: String;
+  I: Integer;
+begin
+  Result := '';
+  if DeleteAllMods then
+    Mods := FindMods(ExpandConstant('{app}'))
+  else
+  begin
+    Mods := TStringList.Create;
+    if LoadStringsFromFile(ModsListFile, Listed) then
+      for I := 0 to GetArrayLength(Listed) - 1 do
+        if CompareText(ExtractFileExt(Listed[I]), '.jar') = 0 then
+          Mods.Add(ExtractFileName(Listed[I]));
+  end;
+  try
+    for I := 0 to Mods.Count - 1 do
+    begin
+      Path := AddBackslash(ExpandConstant('{app}')) + Mods[I];
+      if FileExists(Path) and not DeleteFile(Path) then
+      begin
+        Result := FmtMessage(CustomMessage('ModsInUse'), [Mods[I]]);
+        Exit;
+      end;
+    end;
+  finally
+    Mods.Free;
+  end;
+  // La lista se escribe de nuevo con los mods de esta versión.
+  DeleteFile(ModsListFile);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ZipFile: String;
@@ -97,6 +200,10 @@ begin
         '}"',
         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
+
+    // PowerShell apunta cada mod que copia: sin lista, no se ha copiado ninguno.
+    if not FileExists(InstalledFilesList) then
+      SuppressibleMsgBox(CustomMessage('CopyFailed'), mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -162,6 +269,9 @@ begin
       end;
     end;
   end;
+
+  if CurPageID = wpReady then
+    Result := AskAboutMods;
 end;
 
 [Icons]
