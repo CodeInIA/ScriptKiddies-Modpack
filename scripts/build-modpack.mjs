@@ -3,8 +3,8 @@
 //   node scripts/build-modpack.mjs
 //
 // Writes to build/: the .mrpack as published, a .zip with every mod jar (for players who use the
-// official launcher), and version.txt. Each jar is checked against its SHA-512. Prints the
-// version number, so the workflow can tell whether it is new.
+// official launcher), notes.md with the release notes, and version.txt. Each jar is checked against
+// its SHA-512. Prints the version number, so the workflow can tell whether it is new.
 import { createHash } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -52,6 +52,11 @@ for (const file of index.files) {
   if (sha512 !== file.hashes.sha512) throw new Error(`${name}: hash mismatch`);
   await writeFile(join("build/mods", name), bytes);
 }
+
+// The release notes are the changelog of that version on Modrinth, the same text Discord gets.
+const changes = (latest.changelog ?? "").replace(/\s*Published with \[Brinejar\]\([^)]*\)\.?\s*$/, "").trim();
+const source = `Built from version ${latest.version_number} on Modrinth: https://modrinth.com/modpack/${PROJECT}`;
+await writeFile("build/notes.md", `${[changes, source].filter(Boolean).join("\n\n")}\n`);
 
 await writeFile("build/version.txt", latest.version_number);
 process.stdout.write(latest.version_number);
