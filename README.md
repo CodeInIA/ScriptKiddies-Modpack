@@ -45,7 +45,8 @@ The full list of each version is on [Modrinth](https://modrinth.com/modpack/scri
 Modrinth is the only place the pack is edited. Every three hours, or when run by hand from the
 Actions tab, [the workflow](.github/workflows/release.yml) looks for a version it has not
 released yet, builds the downloads with [`scripts/build-modpack.mjs`](scripts/build-modpack.mjs)
-and the [Inno Setup script](installer.iss), and publishes them.
+and the [Inno Setup script](installer.iss), and publishes them. The release notes are the changelog
+of that version on Modrinth.
 
 ## Releasing a new version
 

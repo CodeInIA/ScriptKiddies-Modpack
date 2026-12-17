@@ -73,6 +73,6 @@ jobs:
             build/ScriptKiddies-modpack-installer.exe `
             build/ScriptKiddies-modpack.mrpack `
             --title "ScriptKiddies Modpack $v" `
-            --notes "Built from version $v on Modrinth: https://modrinth.com/modpack/scriptkiddies-modpack"
+            --notes-file build/notes.md
         env:
           GH_TOKEN: ${{ github.token }}
